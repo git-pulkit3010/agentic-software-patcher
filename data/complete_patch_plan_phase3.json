@@ -7,6 +7,9 @@
       "dependency_risk": "medium",
       "rollback_difficulty": "moderate",
       "llm_reasoning": "",
+      "actions": [
+        "uname -a"
+      ],
       "target_system": {
         "id": "SYS-001",
         "name": "Web Server Cluster",

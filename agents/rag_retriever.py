@@ -13,8 +13,8 @@ from langchain_core.runnables import RunnableLambda
 load_dotenv()
 
 # Load DeepSeek key (OpenAI compatible format)
-os.environ["OPENAI_API_KEY"] = os.getenv("DEEPSEEK_API_KEY")
-os.environ["OPENAI_API_BASE"] = "https://api.deepseek.com/v1"
+# os.environ["OPENAI_API_KEY"] = os.getenv("DEEPSEEK_API_KEY")
+# os.environ["OPENAI_API_BASE"] = "https://api.deepseek.com/v1"
 
 CHROMA_PATH = "backend/rag_store/chromadb"
 

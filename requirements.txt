@@ -5,3 +5,7 @@ pymongo
 requests
 python-dotenv
 paramiko
+
+langchain
+langchain-community
+langchain-openai

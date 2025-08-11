@@ -8,7 +8,7 @@ import json
 import os
 
 router = APIRouter(prefix="/api/execute", tags=["execution"])
-executor = PatchExecutor()
+executor = PatchExecutor(mock_execution=True)
 audit_logger = AuditLoggerAgent()
 approval_agent = HumanApprovalAgent()
 

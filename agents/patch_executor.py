@@ -3,8 +3,9 @@ import paramiko
 from pathlib import Path
 import datetime, os
 class PatchExecutor:
-    def __init__(self, systems_file="data/mock_systems.json"):
+    def __init__(self, systems_file="data/mock_systems.json", mock_execution=False):
         self.systems = self._load_systems(systems_file)
+        self.mock_execution = mock_execution
     
     def _load_systems(self, path):
         with open(Path(path), 'r') as f:
@@ -42,8 +43,21 @@ class PatchExecutor:
         except Exception as e:
             return {"success": False, "error": str(e)}
 
-        # Update execute() to use real commands
-    
+    def _mock_execute_ssh(self, system, command):
+        """Simulates an SSH command execution for testing without a live server."""
+        print(f"--- MOCK SSH EXECUTION on {system['name']} ---")
+        print(f"--- Command: {command} ---")
+
+        # Simulate a successful command execution
+        if "fail" not in command:
+            output = f"Mock execution of '{command}' on {system['hostname']} successful.\n"
+            output += "Linux mock-server 5.15.0-101-generic #111-Ubuntu SMP Tue Mar 26 13:24:48 UTC 2024 x86_64\n"
+            return {"success": True, "output": output}
+        else:
+            # Simulate a failed command
+            error = f"Mock failure executing '{command}' on {system['hostname']}.\n"
+            error += "Command not found or permission denied.\n"
+            return {"success": False, "error": error}
 
     def execute(self, patch_plan):
         results = {}
@@ -52,7 +66,8 @@ class PatchExecutor:
         log_file = os.path.join(log_dir, f"{patch_plan.get('audit_id', 'unknown_audit')}_debug.log")
 
         with open(log_file, "w") as f:
-            f.write(f"Execution started: {datetime.datetime.now()}\n\n")
+            f.write(f"Execution started: {datetime.datetime.now()}\n")
+            f.write(f"Mock execution mode: {self.mock_execution}\n\n")
 
             for patch in patch_plan.get("scheduled_patches", []):
                 system_id = patch.get("target_system", {}).get("id")
@@ -64,13 +79,14 @@ class PatchExecutor:
 
                 f.write(f"--- Patching System: {system.get('name')} (ID: {system_id}) ---\n")
 
-                # In a real scenario, commands would come from the patch plan.
-                # For this demo, we'll use a placeholder command from the patch data if available.
                 command_to_execute = patch.get("actions", ["echo 'No action specified'"])[0]
 
                 f.write(f"Executing command: '{command_to_execute}'\n")
 
-                result = self._execute_ssh(system, command_to_execute)
+                if self.mock_execution:
+                    result = self._mock_execute_ssh(system, command_to_execute)
+                else:
+                    result = self._execute_ssh(system, command_to_execute)
 
                 if result["success"]:
                     f.write(f"SUCCESS:\n{result['output']}\n")
