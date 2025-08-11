@@ -11,17 +11,19 @@ def main():
     print("=== Agentic Patch Management System - Phase 3 Demo ===\n")
 
     # Initialize the patch plan generator with LLM support
-    generator = PatchPlanGenerator(use_llm=False, deploy_mode = 'production')
+    # generator = PatchPlanGenerator(use_llm=False, deploy_mode = 'production')
     
     # Initialize Phase 3 agents
     approval_agent = HumanApprovalAgent()
-    explainer_agent = ExplainerAgent()
+    # explainer_agent = ExplainerAgent()
     audit_logger = AuditLoggerAgent()
 
     try:
         # Generate the complete patch plan (Phase 1 + Phase 2)
-        print("[Phase 1 & 2] Generating patch plan with LLM assistance...")
-        patch_plan = generator.generate_patch_plan()
+        print("[Phase 1 & 2] Loading patch plan from file...")
+        # patch_plan = generator.generate_patch_plan()
+        with open("data/complete_patch_plan_phase3.json", "r") as f:
+            patch_plan = json.load(f)
 
         # Display results
         print("\n=== PATCH PLAN GENERATED ===")
@@ -51,13 +53,9 @@ def main():
         print(f"✅ Approval request created: {approval_id}")
         
         # Generate explanations
-        print("[Phase 3] Generating LLM explanations...")
-        explanations = explainer_agent.generate_patch_plan_summary(patch_plan)
-        
-        print("📋 Generated explanations:")
-        for explanation_type, content in explanations.items():
-            print(f"\n--- {explanation_type.replace('_', ' ').title()} ---")
-            print(content)
+        print("[Phase 3] Skipping LLM explanations...")
+        # explanations = explainer_agent.generate_patch_plan_summary(patch_plan)
+        explanations = {}
         
         # Save complete plan to file for inspection
         output_file = "backend/data/complete_patch_plan_phase3.json"

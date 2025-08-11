@@ -1,84 +1,85 @@
 import json
-import subprocess
+import paramiko
 from pathlib import Path
 import datetime, os
 class PatchExecutor:
-    def __init__(self, systems_file="data/wsl_targets.json"):
+    def __init__(self, systems_file="data/mock_systems.json"):
         self.systems = self._load_systems(systems_file)
     
     def _load_systems(self, path):
         with open(Path(path), 'r') as f:
             return json.load(f)["systems"]
     
-    def _execute_wsl(self, system, command):
+    def _execute_ssh(self, system, command):
         try:
-            result = subprocess.run(
-                ["wsl", "-d", "Samsung-Ubuntu", "-u", system["credentials"]["user"], 
-                "--", "bash", "-c", command],
-                capture_output=True,
-                text=True,
-                check=True
-            )
-            return {"success": True, "output": result.stdout}
-        except subprocess.CalledProcessError as e:
-            return {"success": False, "error": e.stderr}
-    
-    def _build_docker_command(self, step):
-        if step["action"] == "upgrade":
-            return (
-                f"stop {step['container_name']} && "
-                f"rm {step['container_name']} && "
-                f"run -d --name {step['container_name']} "
-                f"-p {step['ports'][0]} {step['image']}"
-            )
-        return ""
+            client = paramiko.SSHClient()
+            client.set_missing_host_key_policy(paramiko.AutoAddPolicy())
 
-    # In patch_executor.py, add this method
-    def _get_wsl_command(self, system_name, command):
-        """Build proper WSL command for target system"""
-        system = next(s for s in self.systems if s["name"] == system_name)
-        return [
-            "wsl", "-d", "Samsung-Ubuntu", "-u", system["credentials"]["user"],
-            "bash", "-c", command
-        ]
+            key_path = os.path.expanduser(system["credentials"]["key_path"])
+
+            client.connect(
+                hostname=system["hostname"],
+                username=system["credentials"]["user"],
+                key_filename=key_path,
+                port=system.get("port", 22)
+            )
+
+            stdin, stdout, stderr = client.exec_command(command)
+
+            output = stdout.read().decode('utf-8')
+            error = stderr.read().decode('utf-8')
+
+            client.close()
+
+            if error:
+                return {"success": False, "error": error}
+            return {"success": True, "output": output}
+
+        except FileNotFoundError:
+            return {"success": False, "error": f"SSH key not found at {key_path}"}
+        except paramiko.AuthenticationException:
+            return {"success": False, "error": "Authentication failed. Check your key and username."}
+        except Exception as e:
+            return {"success": False, "error": str(e)}
 
         # Update execute() to use real commands
     
 
     def execute(self, patch_plan):
         results = {}
-        log_file = f"backend/data/execution_logs/{patch_plan['audit_id']}_debug.log"
-        os.makedirs(os.path.dirname(log_file), exist_ok=True)
+        log_dir = "data/execution_logs"
+        os.makedirs(log_dir, exist_ok=True)
+        log_file = os.path.join(log_dir, f"{patch_plan.get('audit_id', 'unknown_audit')}_debug.log")
 
         with open(log_file, "w") as f:
-            f.write(f"Started: {datetime.datetime.now()}\n")
+            f.write(f"Execution started: {datetime.datetime.now()}\n\n")
 
-            system = next(s for s in self.systems if s["name"] == "Samsung-Ubuntu")
-            cmds = ["sudo apt update"]
-            for cmd in cmds:
-                try:
-                    f.write(f"Running: {cmd}\n")
-                    process = subprocess.Popen(
-                        ["wsl", "-d", "Samsung-Ubuntu", "-u", system["credentials"]["user"], "bash", "-c", cmd],
-                        stdout=subprocess.PIPE,
-                        stderr=subprocess.STDOUT, # Redirect stderr to stdout
-                        text=True,
-                        bufsize=1,
-                        universal_newlines=True
-                    )
+            for patch in patch_plan.get("scheduled_patches", []):
+                system_id = patch.get("target_system", {}).get("id")
+                system = next((s for s in self.systems if s["id"] == system_id), None)
 
-                    # Live output streaming
-                    for line in process.stdout:
-                        print(line, end='') # Print to server console
-                        f.write(line) # Write to log file
-                    
-                    process.wait() # Wait for the process to complete
+                if not system:
+                    f.write(f"ERROR: System ID '{system_id}' not found in mock_systems.json\n")
+                    continue
 
-                    results[cmd] = {"success": process.returncode == 0, "output": "See console and log for output.", "error": ""}
+                f.write(f"--- Patching System: {system.get('name')} (ID: {system_id}) ---\n")
 
-                except Exception as e:
-                    f.write(f"ERROR: {e}\n")
-                    results[cmd] = {"success": False, "error": str(e)}
+                # In a real scenario, commands would come from the patch plan.
+                # For this demo, we'll use a placeholder command from the patch data if available.
+                command_to_execute = patch.get("actions", ["echo 'No action specified'"])[0]
 
-            f.write(f"Finished: {datetime.datetime.now()}\n")
+                f.write(f"Executing command: '{command_to_execute}'\n")
+
+                result = self._execute_ssh(system, command_to_execute)
+
+                if result["success"]:
+                    f.write(f"SUCCESS:\n{result['output']}\n")
+                else:
+                    f.write(f"ERROR:\n{result['error']}\n")
+
+                results[f"{system_id}_{patch.get('cve_id', 'N/A')}"] = result
+                f.write("\n")
+
+            f.write(f"Execution finished: {datetime.datetime.now()}\n")
+
         return results

@@ -3,9 +3,15 @@
       {
         "id": "SYS-001",
         "name": "Web Server Cluster",
+        "hostname": "localhost",
+        "port": 22,
         "type": "web_server",
         "environment": "production",
         "criticality": "high",
+        "credentials": {
+          "user": "your_user",
+          "key_path": "~/.ssh/id_rsa"
+        },
         "maintenance_window": {
           "day": "sunday",
           "start_time": "02:00",
@@ -17,9 +23,15 @@
       {
         "id": "SYS-002", 
         "name": "Database Primary",
+        "hostname": "localhost",
+        "port": 22,
         "type": "database",
         "environment": "production",
         "criticality": "critical",
+        "credentials": {
+          "user": "your_user",
+          "key_path": "~/.ssh/id_rsa"
+        },
         "maintenance_window": {
           "day": "saturday",
           "start_time": "01:00",
@@ -31,9 +43,15 @@
       {
         "id": "SYS-003",
         "name": "Development Servers",
+        "hostname": "localhost",
+        "port": 22,
         "type": "development",
         "environment": "development", 
         "criticality": "low",
+        "credentials": {
+          "user": "your_user",
+          "key_path": "~/.ssh/id_rsa"
+        },
         "maintenance_window": {
           "day": "any",
           "start_time": "00:00",
@@ -45,9 +63,15 @@
       {
         "id": "SYS-004",
         "name": "Staging Environment",
+        "hostname": "localhost",
+        "port": 22,
         "type": "staging",
         "environment": "staging",
         "criticality": "medium",
+        "credentials": {
+          "user": "your_user",
+          "key_path": "~/.ssh/id_rsa"
+        },
         "maintenance_window": {
           "day": "weekdays",
           "start_time": "18:00", 
