@@ -79,7 +79,26 @@
           "timezone": "UTC"
         },
         "affected_services": ["staging_tests", "qa_validation"]
+      },
+      {
+        "id": "SYS-005",
+        "name": "Local Test Laptop",
+        "hostname": "192.168.1.17",
+        "port": 22,
+        "type": "development",
+        "environment": "testing",
+        "criticality": "low",
+        "credentials": {
+          "user": "pulkit",
+          "key_path": "/home/pulkit/.ssh/id_rsa"
+        },
+        "maintenance_window": {
+          "day": "any",
+          "start_time": "00:00",
+          "end_time": "23:59",
+          "timezone": "UTC"
+        },
+        "affected_services": ["local_testing"]
       }
     ]
   }
-  
